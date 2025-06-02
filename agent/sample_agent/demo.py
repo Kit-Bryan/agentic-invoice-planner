@@ -18,8 +18,8 @@ app = FastAPI()
 sdk = CopilotKitRemoteEndpoint(
     agents=[
         CrewAIAgent(
-            name="sample_agent",
-            description="An example agent to use as a starting point for your own agent.",
+            name="invoice_agent",
+            description="An agent to generate invoices for the user.",
             flow=SampleAgentFlow(),
         )
     ],

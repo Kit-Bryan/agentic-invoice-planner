@@ -1,53 +1,146 @@
-import { useCoAgent, useCopilotAction } from "@copilotkit/react-core";
+import { useCoAgent, useCoAgentStateRender, useCopilotAction } from "@copilotkit/react-core";
 import { CopilotSidebar } from "@copilotkit/react-ui";
 import "@copilotkit/react-ui/styles.css";
 import React, { useEffect, useState } from "react";
 
-export default function Home() {
-  const initialInvoice = {
-    customer: {
-      name: "Daniel Tan",
-      company: "MLK",
-      email: "daniel@mlk.studio",
-      phone: "015-235-8262",
-    },
-    dueDate: "6/5/2025",
-    note: "",
-    items: [
-      {
-        name: "Brake Pad Set",
-        description: "Replacement front & rear pads (installed)",
-        qty: 2,
-        amount: 18.0,
-        total: 36.0,
-      },
-      {
-        name: "Drivetrain Cleaning Service",
-        description: "Degreasing, scrubbing, re-lubrication",
-        qty: 1,
-        amount: 40.0,
-        total: 40.0,
-      },
-      {
-        name: "LED Handlebar Lights",
-        description: "Weatherproof, includes installation",
-        qty: 1,
-        amount: 25.0,
-        total: 25.0,
-      },
-    ],
-    taxRate: 0.1,
-    paymentMethods: ["Cash", "Credit card", "Bank Transfer"],
-  }
-  const [invoice, setInvoice] = useState(initialInvoice);
+enum PaymentMethod {
+  CASH = "Cash",
+  CREDIT_CARD = "Credit Card",
+  BANK_TRANSFER = "Bank Transfer"
+}
 
-  const subtotal = invoice.items.reduce((sum, item) => sum + item.total, 0);
-  const tax = +(subtotal * invoice.taxRate).toFixed(2);
+export default function Home() {
+  // const initialInvoice = {
+  //   customer: {
+  //     name: "Daniel Tan",
+  //     company: "MLK",
+  //     email: "daniel@mlk.studio",
+  //     phone: "015-235-8262",
+  //   },
+  //   dueDate: "6/5/2025",
+  //   // note: "",
+  //   items: [
+  //     {
+  //       name: "Brake Pad Set",
+  //       description: "Replacement front & rear pads (installed)",
+  //       qty: 2,
+  //       amount: 18.0,
+  //     },
+  //     {
+  //       name: "Drivetrain Cleaning Service",
+  //       description: "Degreasing, scrubbing, re-lubrication",
+  //       qty: 1,
+  //       amount: 40.0,
+  //     },
+  //     {
+  //       name: "LED Handlebar Lights",
+  //       description: "Weatherproof, includes installation",
+  //       qty: 1,
+  //       amount: 25.0,
+  //     },
+  //   ],
+  //   taxRate: 0.1,
+  //   paymentMethods: [PaymentMethod.CASH, PaymentMethod.CREDIT_CARD, PaymentMethod.BANK_TRANSFER],
+  // }
+  // const [invoice, setInvoice] = useState(initialInvoice);
+
+
+
+  type AgentState = {
+    invoice: {
+      customer: {
+        name: string;
+        company: string;
+        email: string;
+        phone: string;
+      };
+      payment_methods: string[];
+      items: {
+        name: string;
+        description: string;
+        qty: number;
+        amount: number;
+      }[];
+      note: string;
+      tax_rate: number;
+      due_date: string;
+    };
+  };
+
+  const { state, setState } = useCoAgent<AgentState>({
+    name: "invoice_agent",
+    initialState: {
+      invoice: {
+        customer: {
+          name: "Daniel Tan",
+          company: "MLK",
+          email: "daniel@mlk.studio",
+          phone: "015-235-8262",
+        },
+        payment_methods: [PaymentMethod.CASH],
+        items: [
+          {
+            name: "Brake Pad Set",
+            description: "Replacement front & rear pads (installed)",
+            qty: 2,
+            amount: 25.0,
+          },
+          {
+            name: "Drivetrain Cleaning Service",
+            description: "Degreasing, scrubbing, re-lubrication",
+            qty: 1,
+            amount: 40.0,
+          },
+        ],
+        tax_rate: 10,
+        note: "",
+        due_date: "6/5/2025",
+      },
+    },
+  });
+  const subtotal = state.invoice.items.reduce((sum, item) => sum + item.amount, 0);
+  const tax = +(subtotal * state.invoice.tax_rate).toFixed(2);
   const total = +(subtotal + tax).toFixed(2);
 
+  // useCoAgentStateRender({
+  //   name: "generate_invoice",
+  //   render: ({ state }: { state: AgentState }) => {
+  //     if (!state.invoice) return null;
+  //     return <div>Items: {state.invoice.items.map((item) => item.name).join(", ")} Payment Methods: {state.invoice.payment_methods.join(", ")}</div>;
+  //   },
+  // });
+
   useCopilotAction({
-    name: "modifyInvoiceItemsTool",
-    description: "Call this action to update any invoice items.",
+    name: "generate_customer_details",
+    description: "Call this action to generate customer details.",
+    parameters: [
+      {
+        name: "customer", type: "object", description: "Customer details",
+        attributes: [
+          { name: "name", type: "string", description: "Customer name" },
+          { name: "company", type: "string", description: "Customer company" },
+          { name: "email", type: "string", description: "Customer email" },
+          { name: "phone", type: "string", description: "Customer phone" },
+        ]
+      },
+    ],
+    handler: ({ customer }) => {
+      console.log(customer);
+
+      setState({
+        invoice: {
+          ...state.invoice,
+          customer: customer,
+        },
+      });
+      return "Customer details generated successfully";
+    }
+  })
+
+
+  useCopilotAction({
+    name: "generate_invoice",
+    description: "Call this action to update any invoice details.",
     parameters: [
       {
         name: "items", type: "object[]", description: "Invoice items",
@@ -58,17 +151,59 @@ export default function Home() {
           { name: "amount", type: "number", description: "Item amount" },
         ]
       },
+      {
+        name: "payment_methods", type: "string[]", description: "Payment methods",
+        attributes: [
+          { name: PaymentMethod.CASH, type: "string", description: "Cash" },
+          { name: PaymentMethod.CREDIT_CARD, type: "string", description: "Credit Card" },
+          { name: PaymentMethod.BANK_TRANSFER, type: "string", description: "Bank Transfer" },
+        ]
+      },
+      {
+        name: "note", type: "string", description: "Invoice note"
+      }
     ],
-    handler: ({items}) => {
-      setInvoice((prev) => ({
-        ...prev,
-        items: items.map((item) => ({
-          ...item,
-          total: item.qty * item.amount,
-        })),
-      }));
+    handler: ({ items, payment_methods, note }) => {
+      console.log(items, payment_methods, note);
+
+      setState({
+        invoice: {
+          ...state.invoice,
+          items: items.map((item) => ({
+            ...item,
+          })),
+          payment_methods: payment_methods,
+          note: note,
+        },
+      });
+      return "Invoice generated successfully";
     }
   });
+
+  useCopilotAction({
+    name: "generate_note_and_due_date",
+    description: "Call this action to generate a note to the customer.",
+    parameters: [
+      {
+        name: "note", type: "string", description: "Note to the customer"
+      },
+      {
+        name: "due_date", type: "string", description: "Due date of the invoice. The format should be DD/MM/YYYY"
+      },
+    ],
+    handler: ({ note, due_date }) => {
+      console.log(note, due_date);
+
+      setState({
+        invoice: {
+          ...state.invoice,
+          note: note,
+          due_date: due_date,
+        },
+      });
+      return "Note generated successfully";
+    }
+  })
 
   // useCopilotAction({
   //   name: "modifyInvoiceDetailsTool",
@@ -86,7 +221,7 @@ export default function Home() {
   //     // { name: "dueDate", type: "string", description: "Invoice due date" },
   //     // { name: "note", type: "string", description: "Invoice note" },
   //     // { name: "paymentMethods", type: "string[]", enum: ["Cash", "Credit card", "Bank Transfer"], description: "Invoice payment methods" },
-      
+
   //   ],
   //   renderAndWaitForResponse: ({ status, args, respond }) => {
   //     if (status === "executing") {
@@ -156,24 +291,24 @@ export default function Home() {
 
         <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 py-8 px-2">
 
-          <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-8 border-t-4 border-green-300" style={{ boxShadow: '0 4px 24px 0 rgba(0,0,0,0.08)' }}>
+          <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full p-8 border-t-4 border-green-300" style={{ boxShadow: '0 4px 24px 0 rgba(0,0,0,0.08)' }}>
 
             {/* Header */}
             <div className="flex justify-between items-start mb-6">
               <div>
                 <div className="text-gray-500 font-bold text-base mb-1">Bill To</div>
-                <div className="text-2xl font-extrabold text-gray-900 mb-1">{invoice.customer.name}</div>
+                <div className="text-2xl font-extrabold text-gray-900 mb-1">{state.invoice.customer.name}</div>
                 <div className="flex flex-wrap items-center gap-2 text-gray-600 text-sm">
-                  <span>{invoice.customer.company}</span>
+                  <span>{state.invoice.customer.company}</span>
                   <span>·</span>
-                  <span>{invoice.customer.email}</span>
+                  <span>{state.invoice.customer.email}</span>
                   <span>·</span>
-                  <span>{invoice.customer.phone}</span>
+                  <span>{state.invoice.customer.phone}</span>
                 </div>
               </div>
               <div className="text-right">
                 <div className="text-gray-500 font-bold text-base mb-1">Due Date</div>
-                <div className="text-2xl font-extrabold text-green-600">{invoice.dueDate}</div>
+                <div className="text-2xl font-extrabold text-green-600">{state.invoice.due_date}</div>
               </div>
             </div>
             {/* Table */}
@@ -182,29 +317,29 @@ export default function Home() {
                 <tr className="border-b">
                   <th className="text-left py-2 font-bold text-gray-300 uppercase">Product or service</th>
                   <th className="text-left py-2 font-bold text-gray-300 uppercase">Description</th>
-                  <th className="text-center py-2 font-bold text-gray-300 uppercase">Qty</th>
-                  <th className="text-right py-2 font-bold text-gray-300 uppercase">Amount</th>
-                  <th className="text-right py-2 font-bold text-gray-300 uppercase">Total</th>
+                  <th className="text-center py-2 px-5 font-bold text-gray-300 uppercase">Qty</th>
+                  <th className="text-right py-2 px-5 font-bold text-gray-300 uppercase">Amount</th>
+                  <th className="text-right py-2 px-5 font-bold text-gray-300 uppercase">Total</th>
                 </tr>
               </thead>
               <tbody>
-                {invoice.items.map((item, idx) => (
+                {state.invoice.items.map((item, idx) => (
                   <tr key={idx} className="border-b last:border-b-0">
                     <td className="py-2 font-medium text-gray-900">{item.name}</td>
                     <td className="py-2 text-gray-700">{item.description}</td>
                     <td className="py-2 text-center text-gray-400 font-semibold">{item.qty}</td>
                     <td className="py-2 text-right text-gray-400 font-semibold">${item.amount.toFixed(2)}</td>
-                    <td className="py-2 text-right text-gray-400 font-semibold">${item.total.toFixed(2)}</td>
+                    <td className="py-2 text-right text-gray-400 font-semibold">${(item.qty * item.amount).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {/* Payment summary */}
             <div className="flex flex-col sm:flex-row justify-between gap-8 mb-2">
-              <div>
+              <div className="w-80">
                 <div className="font-bold text-gray-300 uppercase mb-2">Ways to pay</div>
                 <div className="flex gap-2 mb-4 flex-wrap">
-                  {invoice.paymentMethods.map((method) => (
+                  {state.invoice.payment_methods.map((method) => (
                     <span
                       key={method}
                       className="bg-green-100 text-green-800 rounded-full px-4 py-1 text-sm font-bold shadow-sm"
@@ -214,11 +349,11 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="font-bold text-gray-300 uppercase mb-1">Note to customer</div>
-                <div className="text-gray-400 text-base min-h-[24px]">
-                  <textarea className="w-full text-black p-2 border border-gray-300 rounded-md" value={invoice.note} onChange={(e) => setInvoice({ ...invoice, note: e.target.value })} />
+                <div className="text-gray-400 text-base min-h-[24px] w-full">
+                  <textarea className="w-full h-38 text-black p-2 border border-gray-300 rounded-md" value={state.invoice.note} onChange={(e) => setState({ ...state, invoice: { ...state.invoice, note: e.target.value } })} />
                 </div>
               </div>
-              <div className="w-full sm:w-64 mt-4 sm:mt-0">
+              <div className="w-full sm:w-64 mt-auto">
                 <div className="flex justify-between py-1 text-gray-700">
                   <span>Tax (10%)</span>
                   <span className="font-bold">${tax.toFixed(2)}</span>
