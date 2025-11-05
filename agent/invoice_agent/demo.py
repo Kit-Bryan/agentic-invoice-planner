@@ -1,5 +1,5 @@
 """
-This serves the "sample_agent" agent. This is an example of self-hosting an agent
+This serves the "invoice_agent" agent. This is an example of self-hosting an agent
 through our FastAPI integration. However, you can also host in LangGraph platform.
 """
 
@@ -12,7 +12,7 @@ import uvicorn
 from copilotkit.integrations.fastapi import add_fastapi_endpoint
 from copilotkit import CopilotKitRemoteEndpoint
 from copilotkit.crewai import CrewAIAgent
-from sample_agent.agent import SampleAgentFlow
+from invoice_agent.agent import InvoiceAgentFlow
 
 app = FastAPI()
 sdk = CopilotKitRemoteEndpoint(
@@ -20,7 +20,7 @@ sdk = CopilotKitRemoteEndpoint(
         CrewAIAgent(
             name="invoice_agent",
             description="An agent to generate invoices for the user.",
-            flow=SampleAgentFlow(),
+            flow=InvoiceAgentFlow(),
         )
     ],
 )
@@ -31,7 +31,7 @@ def main():
     """Run the uvicorn server."""
     port = int(os.getenv("PORT", "8000"))
     uvicorn.run(
-        "sample_agent.demo:app",
+        "invoice_agent.demo:app",
         host="0.0.0.0",
         port=port,
         reload=True,

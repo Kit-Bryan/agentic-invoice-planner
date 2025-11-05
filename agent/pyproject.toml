@@ -1,12 +1,12 @@
 [tool.poetry]
-name = "sample_agent"
+name = "invoice_agent"
 version = "0.1.0"
 description = "Starter"
 authors = ["Markus Ecker <markus.ecker@gmail.com>"]
 license = "MIT"
 
 [project]
-name = "sample_agent"
+name = "invoice_agent"
 version = "0.0.1"
 dependencies = [
     "langchain-openai",
@@ -41,4 +41,4 @@ crewai = "0.118.0"
 copilotkit = "0.1.46"
 
 [tool.poetry.scripts]
-init = "sample_agent.demo:main"
+init = "invoice_agent.demo:main"

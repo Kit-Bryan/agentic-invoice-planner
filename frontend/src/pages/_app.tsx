@@ -11,12 +11,12 @@ const roboto = Roboto({
 
 
 export default function App({ Component, pageProps }: AppProps) {
-  const runtimeUrl = process.env.NEXT_PUBLIC_COPILOTKIT_RUNTIME_URL
   const agentName = process.env.NEXT_PUBLIC_COPILOTKIT_AGENT_NAME
+  const runtimeUrl = process.env.NEXT_PUBLIC_COPILOTKIT_RUNTIME_URL
   return (
     <CopilotKit
-      runtimeUrl="/api/copilotkit"
-      agent="invoice_agent"
+      runtimeUrl={runtimeUrl}
+      agent={agentName}
     >
       <div className={roboto.className}>
       {process.env.NODE_ENV === 'development' && (
